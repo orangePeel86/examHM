@@ -148,7 +148,7 @@ export struct ProfilePage {
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
                     .fontColor('#101828')
-                  Text(`${item.minutes} 分钟后 · ${item.note}`)
+                  Text(item.note.indexOf('占座') === 0 ? item.note : `${item.minutes} 分钟后 · ${item.note}`)
                     .fontSize(11)
                     .fontColor('#8794AA')
                 }

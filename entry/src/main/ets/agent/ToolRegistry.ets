@@ -2,6 +2,7 @@ import { AgentPlan, IntentType, Room, RoomQueryParams } from '../model/Models';
 import { RoomRepository } from '../repository/RoomRepository';
 import { ResultComposer } from './ResultComposer';
 import { NotificationService } from '../service/NotificationService';
+import { ReminderStore } from '../service/ReminderStore';
 import { Logger } from '../common/Logger';
 
 export interface ToolOutcome {
@@ -21,6 +22,10 @@ export class ToolRegistry {
     const repository: RoomRepository = RoomRepository.getInstance();
     const rooms: Room[] = ResultComposer.rank(repository.query(params), params);
     const note: string = ToolRegistry.timetableNote(params.hours);
+
+    if (plan.intent === IntentType.RESERVE_ROOM) {
+      return ToolRegistry.reserve(params, rooms);
+    }
 
     if (plan.intent === IntentType.SET_REMINDER) {
       const minutes: number = ToolRegistry.normalizeMinutes(plan.remindInMinutes);
@@ -43,8 +48,10 @@ export class ToolRegistry {
   private static normalize(params: RoomQueryParams): RoomQueryParams {
     const building: string = ToolRegistry.safeText(params.building);
     const hours: number = (params.hours >= 0.5 && params.hours <= 6) ? params.hours : 2;
+    const roomNo: string = ToolRegistry.normalizeRoomNo(params.roomNo);
     const normalized: RoomQueryParams = {
       building: building.includes('号楼') ? building : '',
+      roomNo: roomNo,
       needSocket: params.needSocket === true,
       quietOnly: params.quietOnly === true,
       hours: hours
@@ -52,11 +59,60 @@ export class ToolRegistry {
     return normalized;
   }
 
+  /**
+   * 占座工具：只有"本地登记"这一层能力，绝不假装锁座。
+   * 找到房间 -> 写进提醒台账（我的页可见）+ 明确说清 Mock 边界；找不到 -> 说清没有这间，并给最近的候选。
+   */
+  private static reserve(params: RoomQueryParams, candidates: Room[]): ToolOutcome {
+    const repository: RoomRepository = RoomRepository.getInstance();
+    const target: Room | null = repository.findRoom(params.building, params.roomNo);
+    if (target === null) {
+      const body: string = ResultComposer.compose(candidates, params, '');
+      const asked: string = `${params.building}${params.roomNo}`;
+      return {
+        rooms: candidates,
+        reminderSet: false,
+        answer: `没找到「${asked}」这间教室，我不会瞎编一间给你。\n${body}`
+      };
+    }
+    const startHour: number = new Date().getHours();
+    const endHour: number = startHour + Math.round(params.hours);
+    const span: string = `${ToolRegistry.hh(startHour)}:00–${ToolRegistry.hh(endHour)}:00`;
+    const label: string = `${target.building} ${target.roomNo}`;
+    ReminderStore.add(label, Math.round(params.hours * 60), `占座 ${span}（Mock 登记）`);
+    AppStorage.setOrCreate<number>('reminderVersion', ReminderStore.count());
+    Logger.info('ToolRegistry', `占座登记：${label} ${span}`);
+    const answer: string = `已把「${label}」登记进你的占座台账：今天 ${span}，${params.hours} 小时，` +
+      `现在剩 ${target.freeSeats}/${target.capacity} 座，步行 ${target.distanceM} 米。\n` +
+      `说清楚边界：这是本地登记（Mock），没接教务选座接口，所以不算真锁座；` +
+      `到了教室按座位图挑一个空位坐即可，点下面的卡片进座位图。\n` +
+      `要取消就说"我的"页里那条取消，或者直接删掉。`;
+    return { rooms: [target], reminderSet: false, answer: answer };
+  }
+
+  private static hh(hour: number): string {
+    const h: number = hour % 24;
+    return h < 10 ? `0${h}` : `${h}`;
+  }
+
   private static normalizeMinutes(minutes: number): number {
     if (Number.isNaN(minutes) || minutes <= 0) {
       return 45;
     }
     return Math.min(Math.round(minutes), 240);
+  }
+
+  /** 房间号只留数字：模型可能给"302 室"/"3-302"/"302号" */
+  private static normalizeRoomNo(value: string): string {
+    const text: string = ToolRegistry.safeText(value);
+    let digits: string = '';
+    for (let i = 0; i < text.length; i++) {
+      const ch: string = text.charAt(i);
+      if (ch >= '0' && ch <= '9') {
+        digits = digits + ch;
+      }
+    }
+    return digits.length >= 3 ? digits.substring(digits.length - 3) : '';
   }
 
   private static safeText(value: string): string {

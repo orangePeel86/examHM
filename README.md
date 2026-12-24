@@ -66,7 +66,7 @@ entry/src/main/ets/
 ```
 用户一句话
   → LLMClient.detectIntent()      模型只输出"调哪个工具 + 参数 JSON"
-  → ToolRegistry.dispatch()       白名单：queryRooms / setReminder，参数逐个校验
+  → ToolRegistry.dispatch()       白名单：queryRooms / setReminder / reserveRoom，参数逐个校验
   → RoomRepository.query()        真实数据只从这里来（现在是 Mock，可整体替换）
   → ResultComposer                0.40 空置率 + 0.35 距离 + 0.15 插座 + 0.10 安静度，取 Top3
   → AgentResult → Index 渲染卡片

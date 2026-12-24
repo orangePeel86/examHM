@@ -13,6 +13,7 @@ export enum Role {
 export enum IntentType {
   QUERY_ROOMS = 'queryRooms',
   SET_REMINDER = 'setReminder',
+  RESERVE_ROOM = 'reserveRoom',
   UNKNOWN = 'unknown'
 }
 
@@ -40,6 +41,7 @@ export interface Course {
 /** 工具 queryRooms 的参数 */
 export interface RoomQueryParams {
   building: string; // '' 表示不限楼栋
+  roomNo: string;   // '' 表示不限房间号
   needSocket: boolean;
   quietOnly: boolean;
   hours: number;
@@ -120,6 +122,7 @@ export class ChatMessage {
 export function defaultParams(): RoomQueryParams {
   const params: RoomQueryParams = {
     building: '',
+    roomNo: '',
     needSocket: false,
     quietOnly: false,
     hours: 2

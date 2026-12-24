@@ -23,6 +23,7 @@ export struct ManualPage {
   private reload(): void {
     const params: RoomQueryParams = {
       building: this.building,
+      roomNo: '',
       needSocket: this.needSocket,
       quietOnly: this.quietOnly,
       hours: this.hours

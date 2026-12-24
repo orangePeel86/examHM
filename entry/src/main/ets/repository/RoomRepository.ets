@@ -107,6 +107,9 @@ export class RoomRepository implements IRoomDataSource {
       if (params.building.length > 0 && seed.building.indexOf(params.building) < 0) {
         continue;
       }
+      if (params.roomNo.length > 0 && seed.roomNo !== params.roomNo) {
+        continue;
+      }
       if (params.needSocket && !seed.hasSocket) {
         continue;
       }
@@ -129,6 +132,21 @@ export class RoomRepository implements IRoomDataSource {
       rooms.push(room);
     }
     return rooms;
+  }
+
+  /** 按楼栋 + 房间号找一间（占座用）；找不到返回 null，不做兜底猜测 */
+  findRoom(building: string, roomNo: string): Room | null {
+    const hour: number = new Date().getHours();
+    for (const seed of RoomRepository.SEEDS) {
+      if (roomNo.length === 0 || seed.roomNo !== roomNo) {
+        continue;
+      }
+      if (building.length > 0 && seed.building.indexOf(building) < 0) {
+        continue;
+      }
+      return RoomRepository.toRoom(seed, hour);
+    }
+    return null;
   }
 
   /** 我的课表（Mock）：用来提示"你 18:00 还有课，别坐太远" */

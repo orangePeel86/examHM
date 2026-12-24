@@ -23,6 +23,23 @@ export class FallbackPlanner {
       return plan;
     }
 
+    const wantedRoom: string = FallbackPlanner.extractRoomNo(text);
+    const wantsReserve: boolean = text.includes('约') || text.includes('占座') || text.includes('占个')
+      || text.includes('订') || text.includes('留个座') || text.includes('留座');
+    if (wantedRoom.length > 0 && wantsReserve) {
+      const rp: RoomQueryParams = defaultParams();
+      rp.building = FallbackPlanner.extractBuilding(text);
+      rp.roomNo = wantedRoom;
+      rp.hours = FallbackPlanner.extractHours(text);
+      const reservePlan: AgentPlan = {
+        intent: IntentType.RESERVE_ROOM,
+        params: rp,
+        remindInMinutes: 0
+      };
+      Logger.info('FallbackPlanner', `本地规划：reserve ${rp.building}${rp.roomNo}`);
+      return reservePlan;
+    }
+
     if (!FallbackPlanner.looksLikeRoomQuery(text)) {
       const unknown: AgentPlan = {
         intent: IntentType.UNKNOWN,
@@ -44,6 +61,19 @@ export class FallbackPlanner {
     };
     Logger.info('FallbackPlanner', `本地规划：building=${params.building}, socket=${params.needSocket}, quiet=${params.quietOnly}, hours=${params.hours}`);
     return plan;
+  }
+
+  /** 抓三位房间号（"约302"/"3号楼408"），识别不到返回空串 */
+  static extractRoomNo(text: string): string {
+    for (let i = 0; i + 2 < text.length; i++) {
+      const a: string = text.charAt(i);
+      const b: string = text.charAt(i + 1);
+      const c: string = text.charAt(i + 2);
+      if (a >= '0' && a <= '9' && b >= '0' && b <= '9' && c >= '0' && c <= '9') {
+        return text.substring(i, i + 3);
+      }
+    }
+    return '';
   }
 
   /** "45 分钟后提醒我" / "1 小时后提醒" → 分钟数；识别不到返回 0 */

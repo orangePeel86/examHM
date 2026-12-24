@@ -43,6 +43,7 @@ interface JSONSchemaProperty {
 
 interface QueryRoomsProperties {
   building: JSONSchemaProperty;
+  roomNo: JSONSchemaProperty;
   needSocket: JSONSchemaProperty;
   quietOnly: JSONSchemaProperty;
   hours: JSONSchemaProperty;
@@ -77,8 +78,27 @@ interface LLMRequestBody {
   temperature: number;
 }
 
+interface ReserveRoomProperties {
+  building: JSONSchemaProperty;
+  roomNo: JSONSchemaProperty;
+  hours: JSONSchemaProperty;
+}
+
+interface ReserveRoomParameters {
+  type: string;
+  properties: ReserveRoomProperties;
+  required: string[];
+}
+
+interface ReserveRoomArgs {
+  building?: string;
+  roomNo?: string;
+  hours?: number;
+}
+
 interface QueryRoomsArgs {
   building?: string;
+  roomNo?: string;
   needSocket?: boolean;
   quietOnly?: boolean;
   hours?: number;
@@ -98,8 +118,10 @@ export class LLMClient {
   private static readonly SYSTEM_PROMPT: string =
     '你是"空座雷达"的规划器。把用户的中文需求转换成一次工具调用。\n' +
     '规则：1) 找教室/自习/座位 → queryRooms；2) 提到"N 分钟后/小时后提醒我" → setReminder；' +
-    '3) 两者都提到时优先 setReminder，其余条件放进 queryRooms 参数里（一次性给全）；' +
-    '4) 楼栋只接受"1号楼"~"5号楼"，没提到就留空字符串；5) 不要编造教室、不要输出解释文字，只调用工具。';
+    '3) 提到"约/占座/订座/留个座/帮我排个座"这类要落地的动作 → reserveRoom；' +
+    '4) 同时提到多个时，按 setReminder > reserveRoom > queryRooms 选一个，其余条件一次给全；' +
+    '5) 楼栋只接受"1号楼"~"5号楼"，没提到就留空字符串；6) 房间号写进 roomNo（如 302、408）；' +
+    '7) 不要编造教室、不要输出解释文字，只调用工具。';
 
   static async detectIntent(text: string): Promise<AgentPlan | null> {
     if (Constants.LLM_API_KEY.indexOf('REPLACE') >= 0) {
@@ -144,6 +166,7 @@ export class LLMClient {
       type: 'object',
       properties: {
         building: { type: 'string', description: '楼栋，如"3号楼"，未指定填空字符串' },
+        roomNo: { type: 'string', description: '房间号，如"302"，未指定填空字符串' },
         needSocket: { type: 'boolean', description: '是否需要插座/充电' },
         quietOnly: { type: 'boolean', description: '是否要求安静（用户说人少/安静/自习）' },
         hours: { type: 'number', description: '要坐多久，单位小时，默认 2' }
@@ -174,7 +197,24 @@ export class LLMClient {
         parameters: reminderParams
       }
     };
-    const tools: LLMToolSchema[] = [queryTool, reminderTool];
+    const reserveParams: ReserveRoomParameters = {
+      type: 'object',
+      properties: {
+        building: { type: 'string', description: '楼栋，如"3号楼"，未指定填空字符串' },
+        roomNo: { type: 'string', description: '房间号，如"302"' },
+        hours: { type: 'number', description: '要坐/占多久，单位小时，默认 2' }
+      },
+      required: ['hours']
+    };
+    const reserveTool: LLMToolSchema = {
+      type: 'function',
+      function: {
+        name: 'reserveRoom',
+        description: '帮用户在指定教室登记占座（本地台账），用户说"约/占座/订座"时调用',
+        parameters: reserveParams
+      }
+    };
+    const tools: LLMToolSchema[] = [queryTool, reminderTool, reserveTool];
     const body: LLMRequestBody = {
       model: Constants.LLM_MODEL,
       messages: messages,
@@ -200,12 +240,24 @@ export class LLMClient {
         const args: QueryRoomsArgs = JSON.parse(call.function.arguments) as QueryRoomsArgs;
         const params: RoomQueryParams = defaultParams();
         params.building = args.building === undefined ? '' : args.building;
+        params.roomNo = args.roomNo === undefined ? '' : args.roomNo;
         params.needSocket = args.needSocket === true;
         params.quietOnly = args.quietOnly === true;
         if (typeof args.hours === 'number' && args.hours > 0 && args.hours <= 6) {
           params.hours = args.hours;
         }
         const plan: AgentPlan = { intent: IntentType.QUERY_ROOMS, params: params, remindInMinutes: 0 };
+        return plan;
+      }
+      if (call.function.name === 'reserveRoom') {
+        const args: ReserveRoomArgs = JSON.parse(call.function.arguments) as ReserveRoomArgs;
+        const params: RoomQueryParams = defaultParams();
+        params.building = args.building === undefined ? '' : args.building;
+        params.roomNo = args.roomNo === undefined ? '' : args.roomNo;
+        if (typeof args.hours === 'number' && args.hours > 0 && args.hours <= 6) {
+          params.hours = args.hours;
+        }
+        const plan: AgentPlan = { intent: IntentType.RESERVE_ROOM, params: params, remindInMinutes: 0 };
         return plan;
       }
       if (call.function.name === 'setReminder') {
