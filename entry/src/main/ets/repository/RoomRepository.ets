@@ -86,7 +86,7 @@ export class RoomRepository implements IRoomDataSource {
     },
     {
       id: '5-201', building: '5号楼', roomNo: '201', floor: 2, capacity: 72,
-      hasSocket: false, hasAC: true, quietLevel: 3, distanceM: 1100
+      hasSocket: false, hasAC: true, quietLevel: 4, distanceM: 1100
     },
     {
       id: '5-303', building: '5号楼', roomNo: '303', floor: 3, capacity: 40,
