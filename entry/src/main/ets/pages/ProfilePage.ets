@@ -1,6 +1,7 @@
 import promptAction from '@ohos.promptAction';
-import { ReminderRecord } from '../model/Models';
+import { ReminderRecord, Reservation } from '../model/Models';
 import { ReminderStore } from '../service/ReminderStore';
+import { ReservationStore } from '../service/ReservationStore';
 import { NotificationService } from '../service/NotificationService';
 import { Logger } from '../common/Logger';
 import { Constants } from '../common/Constants';
@@ -14,7 +15,9 @@ export struct ProfilePage {
   @StorageLink('reminderVersion') reminderVersion: number = 0;
   @StorageLink('isLocalMode') isLocalMode: boolean = false;
   @StorageLink('lastSource') lastSource: string = '';
+  @StorageLink('reservationVersion') rsvVersion: number = 0;
   @State records: ReminderRecord[] = [];
+  @State seats: Reservation[] = [];
 
   aboutToAppear(): void {
     this.refresh();
@@ -22,6 +25,24 @@ export struct ProfilePage {
 
   private refresh(): void {
     this.records = ReminderStore.list().slice(0);
+    this.seats = ReservationStore.list().slice(0);
+  }
+
+  private cancelSeat(roomId: string): void {
+    ReservationStore.remove(roomId);
+    this.rsvVersion = this.rsvVersion + 1;
+    this.refresh();
+    promptAction.showToast({ message: '已取消这间教室的占座', duration: 1500 });
+  }
+
+  /** 3-302-R2C5 -> 2-5 */
+  private seatCode(seatId: string): string {
+    const rMark: number = seatId.indexOf('R', seatId.indexOf('-R'));
+    const cMark: number = seatId.indexOf('C', rMark);
+    if (rMark < 0 || cMark < 0) {
+      return seatId;
+    }
+    return `${seatId.substring(rMark + 1, cMark)}-${seatId.substring(cMark + 1)}`;
   }
 
   private async testNotify(): Promise<void> {
@@ -171,6 +192,76 @@ export struct ProfilePage {
             }, (item: ReminderRecord) => item.id)
           }
 
+          Row() {
+            Text('我的占座')
+              .fontSize(14)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#101828')
+            Blank()
+            if (this.seats.length > 0) {
+              Text('全部取消')
+                .fontSize(12)
+                .fontColor('#8794AA')
+                .onClick(() => {
+                  ReservationStore.clear();
+                  this.rsvVersion = this.rsvVersion + 1;
+                  this.refresh();
+                })
+            }
+          }
+          .width('100%')
+          .padding({ left: 4, top: 10 })
+
+          if (this.seats.length === 0) {
+            Column({ space: 8 }) {
+              Text('还没有占座')
+                .fontSize(14)
+                .fontColor('#5B6B85')
+              Text('对助手说"约302"，或在座位图里点一个空位占下，这里会列出你占的具体座位')
+                .fontSize(12)
+                .fontColor('#8794AA')
+                .textAlign(TextAlign.Center)
+            }
+            .width('100%')
+            .padding({ top: 26, bottom: 26 })
+            .backgroundColor('#FFFFFF')
+            .borderRadius(16)
+          } else {
+            ForEach(this.seats, (item: Reservation) => {
+              Row({ space: 12 }) {
+                Column()
+                  .width(4)
+                  .height(38)
+                  .borderRadius(2)
+                  .backgroundColor('#0E7A5F')
+                Column({ space: 4 }) {
+                  Text(item.label)
+                    .fontSize(15)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#101828')
+                  Text(`座位 ${this.seatCode(item.seatId)} · 已登记到本地（重启不丢）`)
+                    .fontSize(11)
+                    .fontColor('#8794AA')
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+                Text('取消')
+                  .fontSize(12)
+                  .fontColor('#1F6FEB')
+                  .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+                  .backgroundColor('#EDF4FF')
+                  .borderRadius(12)
+                  .onClick(() => {
+                    this.cancelSeat(item.roomId);
+                  })
+              }
+              .width('100%')
+              .padding(14)
+              .backgroundColor('#FFFFFF')
+              .borderRadius(16)
+            }, (item: Reservation) => item.roomId)
+          }
+
           Text('设置')
             .fontSize(14)
             .fontWeight(FontWeight.Medium)
@@ -261,7 +352,7 @@ export struct ProfilePage {
     if (kind === 'buildings') {
       return '3';
     }
-    return '8';
+    return '16';
   }
 
   private statLabel(kind: string): string {

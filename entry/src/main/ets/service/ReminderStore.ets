@@ -1,9 +1,13 @@
 import { ReminderRecord } from '../model/Models';
+import { AppPrefs } from './AppPrefs';
+import { Logger } from '../common/Logger';
+
+const KEY_REMINDERS: string = 'reminders2';
+const SEP: string = '|';
 
 /**
- * 提醒的本地台账。
- * 只负责"记下来 / 列表 / 取消"，不碰系统通知（发通知是 NotificationService 的事）。
- * 页面通过 AppStorage 的 reminderVersion 感知变化，避免把数组塞进 @State 里做深拷贝。
+ * 提醒的本地台账：记下来 / 列表 / 取消，并落盘到 Preferences，杀掉 App 重进仍能看到。
+ * 页面通过 AppStorage 的 reminderVersion 感知变化。
  */
 export class ReminderStore {
   private static items: ReminderRecord[] = [];
@@ -23,6 +27,8 @@ export class ReminderStore {
       createdAt: Date.now()
     };
     ReminderStore.items.unshift(record);
+    AppStorage.setOrCreate<number>('reminderVersion', ReminderStore.items.length);
+    ReminderStore.save();
     return record;
   }
 
@@ -34,13 +40,52 @@ export class ReminderStore {
       }
     }
     ReminderStore.items = kept;
+    ReminderStore.save();
   }
 
   static clear(): void {
     ReminderStore.items = [];
+    ReminderStore.save();
   }
 
   static count(): number {
     return ReminderStore.items.length;
+  }
+
+  /** 启动时从本地存储恢复 */
+  static async load(): Promise<void> {
+    const text: string = await AppPrefs.read(KEY_REMINDERS);
+    if (text.length === 0) {
+      return;
+    }
+    const items: ReminderRecord[] = [];
+    const lines: string[] = text.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const parts: string[] = lines[i].split(SEP);
+      if (parts.length < 5) {
+        continue;
+      }
+      items.push({
+        id: parts[0],
+        roomLabel: parts[1],
+        minutes: Number(parts[2]),
+        createdAt: Number(parts[3]),
+        note: parts[4]
+      });
+    }
+    ReminderStore.items = items;
+    AppStorage.setOrCreate<number>('reminderVersion', items.length);
+    Logger.info('ReminderStore', `恢复提醒 ${items.length} 条`);
+  }
+
+  private static save(): void {
+    const lines: string[] = [];
+    for (let i = 0; i < ReminderStore.items.length; i++) {
+      const it: ReminderRecord = ReminderStore.items[i];
+      lines.push(`${it.id}${SEP}${it.roomLabel}${SEP}${it.minutes}${SEP}${it.createdAt}${SEP}${it.note}`);
+    }
+    AppPrefs.write(KEY_REMINDERS, lines.join('\n')).catch((err: Object) => {
+      Logger.error('ReminderStore', `保存提醒失败：${JSON.stringify(err)}`);
+    });
   }
 }

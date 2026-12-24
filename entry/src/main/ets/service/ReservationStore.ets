@@ -1,9 +1,13 @@
 import { Reservation } from '../model/Models';
+import { AppPrefs } from './AppPrefs';
+import { Logger } from '../common/Logger';
+
+const KEY_RESERVATIONS: string = 'reservations2';
+const SEP: string = '|';
 
 /**
- * 我的占座台账（进程内 + 页面间共享）。
- * 作用：让"约座"真的落到一个座位上——座位图变成「我的座」、剩座减 1、房间卡片同步，
- * 而不是只在聊天里回一句话。重启 App 会清空（未接教务选座接口，避免假装真锁座）。
+ * 我的占座台账：让"约座"真的落到一个座位上。
+ * 座位图显示「我的座」（深绿）、剩座减 1、卡片同步，并且写进 Preferences——杀掉 App 重进也还在。
  */
 export class ReservationStore {
   private static items: Reservation[] = [];
@@ -49,6 +53,8 @@ export class ReservationStore {
       createdAt: Date.now()
     };
     ReservationStore.items.push(item);
+    AppStorage.setOrCreate<number>('reservationVersion', ReservationStore.items.length);
+    ReservationStore.save();
     return item;
   }
 
@@ -62,7 +68,53 @@ export class ReservationStore {
     ReservationStore.items = kept;
   }
 
+  static remove(roomId: string): void {
+    ReservationStore.removeRoom(roomId);
+    AppStorage.setOrCreate<number>('reservationVersion', ReservationStore.items.length);
+    ReservationStore.save();
+  }
+
   static clear(): void {
     ReservationStore.items = [];
+    AppStorage.setOrCreate<number>('reservationVersion', 0);
+    ReservationStore.save();
+  }
+
+  /** 启动时从本地存储恢复 */
+  static async load(): Promise<void> {
+    const text: string = await AppPrefs.read(KEY_RESERVATIONS);
+    if (text.length === 0) {
+      return;
+    }
+    const items: Reservation[] = [];
+    const lines: string[] = text.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const parts: string[] = lines[i].split(SEP);
+      if (parts.length < 4) {
+        continue;
+      }
+      items.push({
+        id: `rsv-${i + 1}`,
+        roomId: parts[0],
+        seatId: parts[1],
+        label: parts[2],
+        createdAt: Number(parts[3])
+      });
+    }
+    ReservationStore.items = items;
+    ReservationStore.seq = items.length;
+    AppStorage.setOrCreate<number>('reservationVersion', items.length);
+    Logger.info('ReservationStore', `恢复占座 ${items.length} 条`);
+  }
+
+  private static save(): void {
+    const lines: string[] = [];
+    for (let i = 0; i < ReservationStore.items.length; i++) {
+      const it: Reservation = ReservationStore.items[i];
+      lines.push(`${it.roomId}${SEP}${it.seatId}${SEP}${it.label}${SEP}${it.createdAt}`);
+    }
+    AppPrefs.write(KEY_RESERVATIONS, lines.join('\n')).catch((err: Object) => {
+      Logger.error('ReservationStore', `保存占座失败：${JSON.stringify(err)}`);
+    });
   }
 }
