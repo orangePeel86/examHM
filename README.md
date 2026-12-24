@@ -106,3 +106,20 @@ python tools/check_seats.py     # 座位图空位数 = 列表空位数（8 间 �
 ## 七、提交建议
 
 按 `../文档/05-发布准备与答辩.md` 第七节的 8 次提交推进，不要一次性上传；AI 辅助的代码在 commit message 里标注 `[AI辅助: ...]`，答辩时能逐行解释 `AgentEngine.run` 的 `try/catch/finally` 与 `pending` 去重。
+
+## 文档与截图
+
+| 内容 | 位置 |
+| --- | --- |
+| 选题论证 | docs/01-选题论证.md |
+| 需求文档 | docs/02-需求文档.md |
+| 技术实现说明 | docs/03-技术实现说明.md |
+| 测试与验证 | docs/04-测试与验证.md |
+| 发布准备与答辩 | docs/05-发布准备与答辩.md |
+| 架构与 Agent 链路图 | docs/架构与Agent链路.html |
+| 合并文档（PDF，11 页） | docs/空座雷达-合并文档.pdf |
+| 运行截图（12 张） | screenshots/ |
+| 运行步骤 / 换机部署 / 模型接入 | 运行说明.md |
+| 提交清单 | 交付清单.md |
+
+> 仓库内的 `Constants.ets` 只保留 `sk-REPLACE_WITH_YOUR_KEY` 占位符；真实 Key 请仿照 `运行说明.md` 第 6 节填入本地文件，不要提交。

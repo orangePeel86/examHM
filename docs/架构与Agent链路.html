@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>空座雷达 · 分层架构与 Agent 链路</title>
+</head>
+<body style="margin:0;padding:20px;background:#F4F6FA;">
+<div style="max-width:920px;margin:0 auto;font-family:'PingFang SC','Microsoft YaHei',system-ui,sans-serif;color:#1F2937;background:#FFFFFF;border-radius:14px;padding:22px 22px 18px;box-sizing:border-box;">
+
+  <div style="font-size:20px;font-weight:700;letter-spacing:.2px;">空座雷达 SeatRadar · 分层架构与 Agent 链路</div>
+  <div style="font-size:13px;line-height:1.6;color:#6B7280;margin:6px 0 18px;">
+    模型只输出"调哪个工具 + 什么参数"；<b style="color:#1F2937;">数字、排序、理由全部由确定性代码产生</b>，所以断网降级后的排序与联网完全一致。
+  </div>
+
+  <!-- ① 架构 -->
+  <div style="font-size:13px;font-weight:700;color:#1F6FEB;letter-spacing:.5px;margin-bottom:8px;">① 五层架构 · 单向数据流</div>
+
+  <div style="display:flex;flex-direction:column;gap:6px;">
+
+    <div style="display:flex;border:1px solid #E5E7EB;border-radius:8px;overflow:hidden;">
+      <div style="flex:0 0 86px;background:#E8F0FE;color:#1F6FEB;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:10px 4px;">表现层</div>
+      <div style="padding:9px 12px;font-size:12.5px;line-height:1.6;">
+        ArkUI 声明式 UI — <b>Index</b> 对话页 · <b>MessageItem</b> 气泡 · <b>RoomCard</b> 结果卡 · <b>RoomDetailPage</b> 详情
+        <div style="color:#9CA3AF;font-size:11.5px;">List + ForEach 稳定 key · cachedCount 4</div>
+      </div>
+    </div>
+
+    <div style="display:flex;border:1px solid #E5E7EB;border-radius:8px;overflow:hidden;">
+      <div style="flex:0 0 86px;background:#E8F0FE;color:#1F6FEB;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:10px 4px;">状态层</div>
+      <div style="padding:9px 12px;font-size:12.5px;line-height:1.6;">
+        <b>@State messages</b> 管数组增删 · <b>@Observed ChatMessage + @ObjectLink</b> 只刷新单条气泡，不重建整页
+        <div style="color:#9CA3AF;font-size:11.5px;">AppStorage + @StorageLink 跨层共享"本地模式"标识 · 全工程只用 V1</div>
+      </div>
+    </div>
+
+    <div style="display:flex;border:1px solid #BFD3F7;border-radius:8px;overflow:hidden;box-shadow:0 1px 0 #E8F0FE inset;">
+      <div style="flex:0 0 86px;background:#1F6FEB;color:#FFFFFF;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:10px 4px;">Agent 层</div>
+      <div style="padding:9px 12px;font-size:12.5px;line-height:1.6;">
+        <b>AgentEngine</b>（串行去重 + 降级）→ <b>ToolRegistry</b>（白名单 + 参数校验）→ <b>ResultComposer</b>（打分 / 排序 / 理由）
+        <div style="color:#9CA3AF;font-size:11.5px;">不持有 UI 引用；数据层不感知 UI，任意一层可替换、可单测</div>
+      </div>
+    </div>
+
+    <div style="display:flex;border:1px solid #E5E7EB;border-radius:8px;overflow:hidden;">
+      <div style="flex:0 0 86px;background:#E8F0FE;color:#1F6FEB;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:10px 4px;">能力层</div>
+      <div style="padding:9px 12px;font-size:12.5px;line-height:1.6;">
+        <b>LLMClient</b>（function calling · 连接 4s / 读取 8s 超时）· <b>NotificationService</b>（申请权限 → deliveryTime 定时 → 取消）
+        <div style="color:#9CA3AF;font-size:11.5px;">系统能力只申请 INTERNET + 网络状态，不多要权限</div>
+      </div>
+    </div>
+
+    <div style="display:flex;border:1px solid #E5E7EB;border-radius:8px;overflow:hidden;">
+      <div style="flex:0 0 86px;background:#E8F0FE;color:#1F6FEB;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:10px 4px;">数据层</div>
+      <div style="padding:9px 12px;font-size:12.5px;line-height:1.6;">
+        <b>RoomRepository implements IRoomDataSource</b> — Mock 8 间教室 + 我的课表
+        <div style="color:#9CA3AF;font-size:11.5px;">换真实教务 / 门禁接口只换实现，上层一行不动</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ② 链路 -->
+  <div style="font-size:13px;font-weight:700;color:#1F6FEB;letter-spacing:.5px;margin:20px 0 8px;">② Agent 链路 · 意图识别 → 工具调用 → 结果呈现</div>
+
+  <div style="display:flex;flex-direction:column;gap:0;">
+
+    <div style="display:flex;gap:10px;">
+      <div style="flex:0 0 26px;display:flex;flex-direction:column;align-items:center;">
+        <div style="width:22px;height:22px;border-radius:50%;background:#1F6FEB;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">1</div>
+        <div style="width:2px;flex:1;background:#DBEAFE;"></div>
+      </div>
+      <div style="flex:1;padding:0 0 14px;">
+        <div style="font-size:13px;font-weight:700;">用户一句话<br><span style="font-weight:400;color:#374151;">"现在想找个安静、有插座的地方坐两小时"</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;">
+      <div style="flex:0 0 26px;display:flex;flex-direction:column;align-items:center;">
+        <div style="width:22px;height:22px;border-radius:50%;background:#1F6FEB;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">2</div>
+        <div style="width:2px;flex:1;background:#DBEAFE;"></div>
+      </div>
+      <div style="flex:1;padding:0 0 10px;">
+        <div style="font-size:13px;font-weight:700;">意图识别 · <span style="font-weight:400;font-family:ui-monospace,Consolas,monospace;color:#1F6FEB;">LLMClient.detectIntent()</span></div>
+        <div style="font-size:12.5px;line-height:1.6;color:#374151;">function calling 只做两件事：选工具（queryRooms / setReminder）、填参数（时长·楼栋·插座·安静）。不生成答案、不碰数字。</div>
+      </div>
+    </div>
+
+    <div style="margin:0 0 10px 36px;border:1px dashed #F59E0B;background:#FFFBF0;border-radius:10px;padding:10px 12px;">
+      <div style="font-size:12.5px;font-weight:700;color:#B45309;">↳ 降级支路：无 Key / 断网 / 8s 超时 / 没给 tool_call</div>
+      <div style="font-size:12.5px;line-height:1.6;color:#78350F;margin-top:4px;">
+        <b style="font-family:ui-monospace,Consolas,monospace;">FallbackPlanner.plan()</b> 用关键词 + 数字抽取产出<b>同构 AgentPlan</b>，下游一行不改。
+        只替换"参数从哪来"，不算数、不写死文案 —— 所以两条链路排序一致。
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;">
+      <div style="flex:0 0 26px;display:flex;flex-direction:column;align-items:center;">
+        <div style="width:22px;height:22px;border-radius:50%;background:#1F6FEB;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">3</div>
+        <div style="width:2px;flex:1;background:#DBEAFE;"></div>
+      </div>
+      <div style="flex:1;padding:0 0 14px;">
+        <div style="font-size:13px;font-weight:700;">工具调度 · <span style="font-weight:400;font-family:ui-monospace,Consolas,monospace;color:#1F6FEB;">ToolRegistry.dispatch()</span></div>
+        <div style="font-size:12.5px;line-height:1.6;color:#374151;">显式 switch 白名单（2 个工具），参数逐个校验：时长不在 0.5–6h、楼栋不是"1~5 号楼"就回落默认值；不反射、不动态调用，模型注入也越不了权。</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;">
+      <div style="flex:0 0 26px;display:flex;flex-direction:column;align-items:center;">
+        <div style="width:22px;height:22px;border-radius:50%;background:#1F6FEB;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">4</div>
+        <div style="width:2px;flex:1;background:#DBEAFE;"></div>
+      </div>
+      <div style="flex:1;padding:0 0 14px;">
+        <div style="font-size:13px;font-weight:700;">结果合成 · <span style="font-weight:400;font-family:ui-monospace,Consolas,monospace;color:#1F6FEB;">ResultComposer</span></div>
+        <div style="font-size:12.5px;line-height:1.6;color:#374151;">
+          score = <b>0.40×空置率</b> + <b>0.35×距离</b> + <b>0.15×插座</b> + <b>0.10×安静度</b> → 过滤满座取 Top3；理由由字段拼接（"3-205 · 剩 12 座 · 步行 260 米 · 有插座"）。
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;">
+      <div style="flex:0 0 26px;display:flex;flex-direction:column;align-items:center;">
+        <div style="width:22px;height:22px;border-radius:50%;background:#1F6FEB;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">5</div>
+      </div>
+      <div style="flex:1;padding:0 0 4px;">
+        <div style="font-size:13px;font-weight:700;">呈现与提醒 · <span style="font-weight:400;font-family:ui-monospace,Consolas,monospace;color:#1F6FEB;">Index / NotificationService</span></div>
+        <div style="font-size:12.5px;line-height:1.6;color:#374151;">三张卡片（楼栋·房号·剩余座位·步行米数·标签）+ 一句总结；说到"45 分钟后提醒我"→ 申请通知权限 → deliveryTime 定时 → 到点弹"该换教室了：3-205 剩 12 座"。</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="margin-top:14px;padding-top:12px;border-top:1px solid #E5E7EB;display:flex;flex-wrap:wrap;gap:6px;">
+    <span style="font-size:11.5px;color:#6B7280;margin-right:2px;">评分点落位：</span>
+    <span style="font-size:11.5px;background:#E8F0FE;color:#1F6FEB;border-radius:6px;padding:3px 8px;">声明式 UI + 状态管理 · 6 分</span>
+    <span style="font-size:11.5px;background:#E8F0FE;color:#1F6FEB;border-radius:6px;padding:3px 8px;">Agent 链路 + 降级 · 9 分</span>
+    <span style="font-size:11.5px;background:#E8F0FE;color:#1F6FEB;border-radius:6px;padding:3px 8px;">系统能力（通知）· 6 分</span>
+    <span style="font-size:11.5px;background:#E8F0FE;color:#1F6FEB;border-radius:6px;padding:3px 8px;">代码质量 · 4 分</span>
+  </div>
+
+</div>
+</body>
+</html>
