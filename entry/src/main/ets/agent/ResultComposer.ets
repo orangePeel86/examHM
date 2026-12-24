@@ -30,7 +30,9 @@ export class ResultComposer {
 
   static compose(rooms: Room[], params: RoomQueryParams, extraNote: string): string {
     if (rooms.length === 0) {
-      return `这个时段没查到空教室（按 ${params.hours} 小时算）。19:00 之后教学楼是晚自习高峰，基本满座。建议：① 去图书馆 2 楼；② 明天 08:00 再来；③ 换个楼栋试试。`;
+      const h: number = new Date().getHours();
+      const slot: string = (h >= 23 || h < 7) ? '深夜' : (h >= 19 ? '晚自习高峰' : '这会儿');
+      return `按 ${params.hours} 小时 + 你的条件筛完，${slot}没有完全符合条件的教室（大多已坐满或在排课）。建议：① 放宽一个条件（去掉插座或安静要求）；② 换个楼栋试试；③ 直接去图书馆 2 楼。`;
     }
     const head: string = `按"空置率 40% / 距离 35% / 插座 15% / 安静度 10%"排了一下，给你 ${rooms.length} 间现在能坐的（按 ${params.hours} 小时空档算）：`;
     const lines: string[] = [];

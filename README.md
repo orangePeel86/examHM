@@ -39,7 +39,7 @@ entry/src/main/ets/
 ├── entryability/EntryAbility.ets     入口 Ability，加载引导页
 ├── model/Models.ets                  领域模型：Room / Seat / SeatMap / ReminderRecord + @Observed ChatMessage
 ├── common/                           Constants（密钥/超时）· Logger
-├── repository/RoomRepository.ets     IRoomDataSource 实现：Mock 8 间教室 + 课表 + 座位图生成
+├── repository/RoomRepository.ets     IRoomDataSource 实现：Mock 16 间教室（5 个楼栋） + 课表 + 座位图生成
 ├── service/
 │   ├── LLMClient.ets                 function calling：意图识别 + 槽位抽取
 │   ├── NotificationService.ets       通知权限申请 / 定时发布 / 取消
@@ -90,7 +90,7 @@ hvigorw --mode module -p module=entry@ohosTest test --no-daemon
 # 离线自检（不需要 DevEco）
 python tools/check_static.py    # JSON 合法性 + 括号平衡
 python tools/check_ui.py        # 导入路径 / 括号 / 组件引用
-python tools/check_seats.py     # 座位图空位数 = 列表空位数（8 间 × 24 小时）
+python tools/check_seats.py     # 座位图空位数 = 列表空位数（16 间 × 24 小时，384 组）
 ```
 
 手工用例见 `../文档/04-测试与验证.md`（7 条：主流程 / 多轮追问 / 通知 / 空态 / 断网降级 / 手动页一致性 / 座位图选座）。

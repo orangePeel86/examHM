@@ -59,6 +59,38 @@ export class RoomRepository implements IRoomDataSource {
     {
       id: '1-402', building: '1号楼', roomNo: '402', floor: 4, capacity: 24,
       hasSocket: true, hasAC: false, quietLevel: 5, distanceM: 830
+    },
+    {
+      id: '2-101', building: '2号楼', roomNo: '101', floor: 1, capacity: 64,
+      hasSocket: true, hasAC: true, quietLevel: 2, distanceM: 300
+    },
+    {
+      id: '2-304', building: '2号楼', roomNo: '304', floor: 3, capacity: 40,
+      hasSocket: false, hasAC: true, quietLevel: 4, distanceM: 380
+    },
+    {
+      id: '2-402', building: '2号楼', roomNo: '402', floor: 4, capacity: 32,
+      hasSocket: true, hasAC: true, quietLevel: 5, distanceM: 420
+    },
+    {
+      id: '4-102', building: '4号楼', roomNo: '102', floor: 1, capacity: 88,
+      hasSocket: true, hasAC: true, quietLevel: 3, distanceM: 900
+    },
+    {
+      id: '4-205', building: '4号楼', roomNo: '205', floor: 2, capacity: 32,
+      hasSocket: true, hasAC: false, quietLevel: 5, distanceM: 960
+    },
+    {
+      id: '4-306', building: '4号楼', roomNo: '306', floor: 3, capacity: 48,
+      hasSocket: true, hasAC: true, quietLevel: 4, distanceM: 1020
+    },
+    {
+      id: '5-201', building: '5号楼', roomNo: '201', floor: 2, capacity: 72,
+      hasSocket: false, hasAC: true, quietLevel: 3, distanceM: 1100
+    },
+    {
+      id: '5-303', building: '5号楼', roomNo: '303', floor: 3, capacity: 40,
+      hasSocket: true, hasAC: true, quietLevel: 3, distanceM: 1180
     }
   ];
 
@@ -229,11 +261,15 @@ export class RoomRepository implements IRoomDataSource {
     return arr;
   }
 
-  private static occupancyRate(seed: RoomSeed, hour: number): number {    if (hour >= 19) {
-      return 1.0; // 晚自习高峰：满座，用于演示"无可用教室"空态
+  private static occupancyRate(seed: RoomSeed, hour: number): number {
+    if (hour >= 23 || hour < 7) {
+      return 0.88; // 深夜：只剩零星座位（不再一刀切满座，保证任何时段都能演示）
+    }
+    if (hour >= 19) {
+      return 0.85 + (seed.floor % 3) * 0.04; // 晚自习高峰：很挤，但仍留少量空位
     }
     if (hour < 8) {
-      return 0.05;
+      return 0.12;
     }
     if (hour === 12 || hour === 13) {
       return 0.15;
