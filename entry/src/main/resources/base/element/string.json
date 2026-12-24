@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "空座雷达：校园空教室自习 Agent"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "空座雷达"
+    },
+    {
+      "name": "reason_internet",
+      "value": "用于调用云端大模型完成意图识别与规划"
+    },
+    {
+      "name": "reason_network_info",
+      "value": "用于判断当前是否联网，决定是否切换到本地降级模式"
+    },
+    {
+      "name": "page_title",
+      "value": "空座雷达"
+    },
+    {
+      "name": "page_subtitle",
+      "value": "说一句，就知道现在去哪自习"
+    },
+    {
+      "name": "input_hint",
+      "value": "例如：现在想找个人少、有插座的教室坐两小时"
+    },
+    {
+      "name": "send",
+      "value": "发送"
+    },
+    {
+      "name": "local_mode",
+      "value": "本地模式 · 未联网"
+    },
+    {
+      "name": "thinking",
+      "value": "正在查课表和教室占用…"
+    }
+  ]
+}

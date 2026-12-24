@@ -1,0 +1,36 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "page_bg",
+      "value": "#F4F6FA"
+    },
+    {
+      "name": "brand",
+      "value": "#1F6FEB"
+    },
+    {
+      "name": "brand_light",
+      "value": "#E8F0FE"
+    },
+    {
+      "name": "text_primary",
+      "value": "#1A1A1A"
+    },
+    {
+      "name": "text_secondary",
+      "value": "#6B7280"
+    },
+    {
+      "name": "card_bg",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "warn",
+      "value": "#F59E0B"
+    }
+  ]
+}

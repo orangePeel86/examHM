@@ -1,0 +1,7 @@
+{
+  "src": [
+    "pages/Onboarding",
+    "pages/Main",
+    "pages/RoomDetailPage"
+  ]
+}

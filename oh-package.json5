@@ -1,0 +1,10 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "seatradar",
+  "version": "1.0.0",
+  "description": "空座雷达：校园空教室自习 Agent",
+  "dependencies": {},
+  "devDependencies": {
+    "@ohos/hypium": "1.0.19"
+  }
+}
