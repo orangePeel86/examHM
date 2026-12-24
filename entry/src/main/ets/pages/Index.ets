@@ -24,6 +24,7 @@ export struct Index {
   @StorageLink('isLocalMode') isLocalMode: boolean = false;
   @StorageLink('lastSource') lastSource: string = '';
   private listScroller: Scroller = new Scroller();
+  private inputCtl: TextInputController = new TextInputController();
   private suggestions: string[] = [
     '现在想找人少的教室自习两小时，最好有插座',
     '3 号楼有没有安静的空教室',
@@ -127,7 +128,7 @@ export struct Index {
   @Builder
   InputArea() {
     Row({ space: 10 }) {
-      TextInput({ text: this.inputText, placeholder: '想找什么样的教室？' })
+      TextInput({ text: this.inputText, placeholder: '想找什么样的教室？', controller: this.inputCtl })
         .layoutWeight(1)
         .height(46)
         .maxLength(Constants.MAX_INPUT_LENGTH)
@@ -172,6 +173,10 @@ export struct Index {
 
     this.messages.push(new ChatMessage(nextMessageId(), Role.USER, text));
     this.inputText = '';
+    try {
+      this.inputCtl.stopEditing();
+    } catch (e) {
+    }
     this.sending = true;
 
     const placeholder: ChatMessage = new ChatMessage(nextMessageId(), Role.AGENT, '', [], true);

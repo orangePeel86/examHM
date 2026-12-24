@@ -307,7 +307,7 @@ struct RoomDetailPage {
     this.setting = true;
     const label: string = `${this.room.building} ${this.room.roomNo}`;
     const seatCode: string = this.selectedId.length > 0 ? this.seatCode() : '';
-    const note: string = seatCode.length > 0 ? `已占 ${seatCode} 号座` : '未指定座位';
+    const note: string = seatCode.length > 0 ? `占座 · 已占 ${seatCode} 号座` : '未指定座位';
     try {
       if (seatCode.length > 0) {
         ReservationStore.add(this.room.id, this.selectedId, `${label} ${seatCode}`);
@@ -317,6 +317,7 @@ struct RoomDetailPage {
       }
       const ok: boolean = await NotificationService.scheduleReminder(45, [this.room]);
       if (ok) {
+        ReminderStore.removeByLabel(label);
         ReminderStore.add(label, 45, note);
         this.reminderVersion = this.reminderVersion + 1;
         this.reminderText = seatCode.length > 0

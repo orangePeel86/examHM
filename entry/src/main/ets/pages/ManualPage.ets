@@ -256,13 +256,13 @@ export struct ManualPage {
         .fontColor('#8794AA')
         .width('100%')
       Scroll() {
-        Row({ space: 8 }) {
+        Row({ space: 6 }) {
           this.Chip('全部', 'all')
           ForEach(this.repo.buildings(), (b: string) => {
             this.Chip(b, `bld:${b}`)
           }, (b: string) => `b_${b}`)
         }
-        .width('100%')
+        .constraintSize({ minWidth: '100%' })
       }
       .scrollable(ScrollDirection.Horizontal)
       .scrollBar(BarState.Off)
@@ -280,7 +280,7 @@ export struct ManualPage {
         .fontColor('#8794AA')
         .width('100%')
       Scroll() {
-        Row({ space: 8 }) {
+        Row({ space: 6 }) {
           this.Chip('有插座', 'socket')
           this.Chip('要安静', 'quiet')
           this.Chip('1 小时', 'h1')
@@ -303,7 +303,7 @@ export struct ManualPage {
       .fontSize(12)
       .fontColor(this.isActive(key) ? '#FFFFFF' : '#5B6B85')
       .fontWeight(this.isActive(key) ? FontWeight.Medium : FontWeight.Normal)
-      .padding({ left: 12, right: 12, top: 7, bottom: 7 })
+      .padding({ left: 10, right: 10, top: 7, bottom: 7 })
       .backgroundColor(this.isActive(key) ? '#1F6FEB' : '#FFFFFF')
       .borderRadius(15)
       .border({ width: this.isActive(key) ? 0 : 1, color: '#E3E9F2' })

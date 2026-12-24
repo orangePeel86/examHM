@@ -43,6 +43,26 @@ export class ReminderStore {
     ReminderStore.save();
   }
 
+  /** 按房间名去重 / 联动删除（同一间教室只留一条提醒） */
+  static removeByLabel(label: string): number {
+    const kept: ReminderRecord[] = [];
+    let removed: number = 0;
+    for (let i = 0; i < ReminderStore.items.length; i++) {
+      const it: ReminderRecord = ReminderStore.items[i];
+      if (it.roomLabel === label) {
+        removed++;
+      } else {
+        kept.push(it);
+      }
+    }
+    if (removed > 0) {
+      ReminderStore.items = kept;
+      AppStorage.setOrCreate<number>('reminderVersion', kept.length);
+      ReminderStore.save();
+    }
+    return removed;
+  }
+
   static clear(): void {
     ReminderStore.items = [];
     ReminderStore.save();

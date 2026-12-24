@@ -86,7 +86,10 @@ export class ToolRegistry {
       seatCode = ToolRegistry.seatCode(seat.row, seat.col);
       ReservationStore.add(target.id, seat.id, `${label} ${seatCode}`);
     }
-    const seatNote: string = seatCode.length > 0 ? `已占 ${seatCode} 号座` : `占座 ${span}（Mock 登记）`;
+    const seatNote: string = seatCode.length > 0
+      ? `占座 ${span} · 已占 ${seatCode} 号座`
+      : `占座 ${span}（Mock 登记）`;
+    ReminderStore.removeByLabel(label);
     ReminderStore.add(label, Math.round(params.hours * 60), seatNote);
     AppStorage.setOrCreate<number>('reminderVersion', ReminderStore.count());
     Logger.info('ToolRegistry', `占座登记：${label} ${span}`);

@@ -12,14 +12,19 @@ import { Constants } from '../common/Constants';
  */
 @Component
 export struct ProfilePage {
-  @StorageLink('reminderVersion') reminderVersion: number = 0;
+  @StorageLink('reminderVersion') @Watch('onVersionChange') reminderVersion: number = 0;
   @StorageLink('isLocalMode') isLocalMode: boolean = false;
   @StorageLink('lastSource') lastSource: string = '';
-  @StorageLink('reservationVersion') rsvVersion: number = 0;
+  @StorageLink('reservationVersion') @Watch('onVersionChange') rsvVersion: number = 0;
   @State records: ReminderRecord[] = [];
   @State seats: Reservation[] = [];
 
   aboutToAppear(): void {
+    this.refresh();
+  }
+
+  /** 占座/提醒一变就重算，切回本页不再显示旧数据 */
+  private onVersionChange(): void {
     this.refresh();
   }
 
@@ -29,7 +34,11 @@ export struct ProfilePage {
   }
 
   private cancelSeat(roomId: string): void {
+    const roomLabel: string = ReservationStore.roomLabelOf(roomId);
     ReservationStore.remove(roomId);
+    if (roomLabel.length > 0) {
+      ReminderStore.removeByLabel(roomLabel);
+    }
     this.rsvVersion = this.rsvVersion + 1;
     this.refresh();
     promptAction.showToast({ message: '已取消这间教室的占座', duration: 1500 });
@@ -54,7 +63,17 @@ export struct ProfilePage {
   }
 
   private cancel(id: string): void {
+    let label: string = '';
+    const all: ReminderRecord[] = ReminderStore.list();
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].id === id) {
+        label = all[i].roomLabel;
+      }
+    }
     ReminderStore.remove(id);
+    if (label.length > 0) {
+      ReservationStore.removeByLabelPrefix(label);
+    }
     this.reminderVersion = this.reminderVersion + 1;
     this.refresh();
     NotificationService.cancelReminder().then(() => {
@@ -169,7 +188,7 @@ export struct ProfilePage {
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
                     .fontColor('#101828')
-                  Text(item.note.indexOf('占座') === 0 ? item.note : `${item.minutes} 分钟后 · ${item.note}`)
+                  Text(item.note.indexOf('已占') >= 0 ? item.note : `${item.minutes} 分钟后 · ${item.note}`)
                     .fontSize(11)
                     .fontColor('#8794AA')
                 }
@@ -350,7 +369,7 @@ export struct ProfilePage {
       return `${this.records.length}`;
     }
     if (kind === 'buildings') {
-      return '3';
+      return `${this.seats.length}`;
     }
     return '16';
   }
@@ -360,7 +379,7 @@ export struct ProfilePage {
       return '待提醒';
     }
     if (kind === 'buildings') {
-      return '栋教学楼';
+      return '已占座';
     }
     return '间教室';
   }

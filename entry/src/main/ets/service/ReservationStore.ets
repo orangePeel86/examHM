@@ -74,6 +74,34 @@ export class ReservationStore {
     ReservationStore.save();
   }
 
+  /** 按「3号楼 302 」这种前缀删除（取消提醒时联动释放座位） */
+  static removeByLabelPrefix(prefix: string): void {
+    const kept: Reservation[] = [];
+    for (let i = 0; i < ReservationStore.items.length; i++) {
+      const it: Reservation = ReservationStore.items[i];
+      if (!(it.label === prefix || it.label.indexOf(prefix + ' ') === 0)) {
+        kept.push(it);
+      }
+    }
+    if (kept.length !== ReservationStore.items.length) {
+      ReservationStore.items = kept;
+      AppStorage.setOrCreate<number>('reservationVersion', kept.length);
+      ReservationStore.save();
+    }
+  }
+
+  /** 占座记录里的房间名（「3号楼 302 1-6」->「3号楼 302」） */
+  static roomLabelOf(roomId: string): string {
+    for (let i = 0; i < ReservationStore.items.length; i++) {
+      const it: Reservation = ReservationStore.items[i];
+      if (it.roomId === roomId) {
+        const idx: number = it.label.lastIndexOf(' ');
+        return idx > 0 ? it.label.substring(0, idx) : it.label;
+      }
+    }
+    return '';
+  }
+
   static clear(): void {
     ReservationStore.items = [];
     AppStorage.setOrCreate<number>('reservationVersion', 0);
