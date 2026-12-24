@@ -61,7 +61,7 @@ entry/src/main/ets/
     └── RoomDetailPage.ets            座位图 + 选座 + 提醒
 ```
 
-## 四、Agent 链路（答辩要能指着讲）
+## 四、Agent 链路
 
 ```
 用户一句话
@@ -95,7 +95,7 @@ python tools/check_seats.py     # 座位图空位数 = 列表空位数（8 间 �
 
 手工用例见 `../文档/04-测试与验证.md`（7 条：主流程 / 多轮追问 / 通知 / 空态 / 断网降级 / 手动页一致性 / 座位图选座）。
 
-## 六、已知限制（诚实清单，答辩主动说）
+## 六、已知限制
 
 - **占用数据是 Mock**：`occupancyRate()` 用"教室 id + 楼层 + 小时"算确定性占用率，19:00 之后统一按满座处理（专门用来演示空态）。接真实数据只需实现 `IRoomDataSource`。
 - **座位图是规则布局**：8 列等宽网格 + 靠墙两列算"靠窗"，不是教务真实平面图；真实数据到位后可换成 `seatsOf()` 返回的点位坐标。
@@ -105,7 +105,7 @@ python tools/check_seats.py     # 座位图空位数 = 列表空位数（8 间 �
 
 ## 七、提交建议
 
-按 `../文档/05-发布准备与答辩.md` 第七节的 8 次提交推进，不要一次性上传；AI 辅助的代码在 commit message 里标注 `[AI辅助: ...]`，答辩时能逐行解释 `AgentEngine.run` 的 `try/catch/finally` 与 `pending` 去重。
+小步提交，不要一次性上传；AI 辅助的代码在 commit message 里标注 `[AI辅助: ...]`，方便逐行回溯 `AgentEngine.run` 的 `try/catch/finally` 与 `pending` 去重。
 
 ## 文档与截图
 
@@ -115,7 +115,6 @@ python tools/check_seats.py     # 座位图空位数 = 列表空位数（8 间 �
 | 需求文档 | docs/02-需求文档.md |
 | 技术实现说明 | docs/03-技术实现说明.md |
 | 测试与验证 | docs/04-测试与验证.md |
-| 发布准备与答辩 | docs/05-发布准备与答辩.md |
 | 架构与 Agent 链路图 | docs/架构与Agent链路.html |
 | 合并文档（PDF，11 页） | docs/空座雷达-合并文档.pdf |
 | 运行截图（12 张） | screenshots/ |
