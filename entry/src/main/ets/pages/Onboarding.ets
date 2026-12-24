@@ -1,4 +1,6 @@
 import router from '@ohos.router';
+import common from '@ohos.app.ability.common';
+import { AppPrefs } from '../service/AppPrefs';
 
 /**
  * 引导页：三屏讲清"这是什么 / 怎么用 / 断网也能用"。
@@ -10,11 +12,20 @@ struct Onboarding {
   @State index: number = 0;
   private controller: SwiperController = new SwiperController();
 
+  /** 看过就不再弹：写进 Preferences，下次启动直接进主页 */
+  private markDone(): void {
+    const ctx: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
+    AppPrefs.markOnboarded(ctx).then(() => {
+      AppStorage.setOrCreate<boolean>('onboarded', true);
+    });
+  }
+
   private next(): void {
     if (this.index < 2) {
       this.controller.showNext();
     } else {
       AppStorage.setOrCreate<boolean>('fromOnboarding', true);
+      this.markDone();
       router.replaceUrl({ url: 'pages/Main' });
     }
   }
@@ -31,6 +42,7 @@ struct Onboarding {
           .fontSize(14)
           .fontColor('#C9D8F5')
           .onClick(() => {
+            this.markDone();
             router.replaceUrl({ url: 'pages/Main' });
           })
       }

@@ -78,6 +78,7 @@ export interface Seat {
   hasSocket: boolean;
   nearWindow: boolean;
   occupied: boolean;
+  mine: boolean;      // true = 这个座位是我自己占的
 }
 
 /** 座位图：一间教室的全部座位 + 布局元信息 */
@@ -128,4 +129,13 @@ export function defaultParams(): RoomQueryParams {
     hours: 2
   };
   return params;
+}
+
+/** 我占下的座位（本地台账，Mock 层） */
+export interface Reservation {
+  id: string;
+  roomId: string;
+  seatId: string;
+  label: string;      // 例如「3号楼 302 2-5」
+  createdAt: number;
 }

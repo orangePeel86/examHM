@@ -1,4 +1,5 @@
 import { Course, Room, RoomQueryParams, Seat, SeatMap } from '../model/Models';
+import { ReservationStore } from '../service/ReservationStore';
 
 /** 数据源抽象：换成真实教务/门禁接口时，只实现这个接口即可，上层一行不动 */
 export interface IRoomDataSource {
@@ -117,13 +118,14 @@ export class RoomRepository implements IRoomDataSource {
         continue;
       }
       const occupied: number = Math.round(seed.capacity * RoomRepository.occupancyRate(seed, hour));
+      const mine: number = ReservationStore.countFor(seed.id);
       const room: Room = {
         id: seed.id,
         building: seed.building,
         roomNo: seed.roomNo,
         floor: seed.floor,
         capacity: seed.capacity,
-        freeSeats: Math.max(seed.capacity - occupied, 0),
+        freeSeats: Math.max(seed.capacity - occupied - mine, 0),
         hasSocket: seed.hasSocket,
         hasAC: seed.hasAC,
         quietLevel: seed.quietLevel,
@@ -220,30 +222,49 @@ export class RoomRepository implements IRoomDataSource {
       const nearWindow: boolean = col === 1 || col === cols;
       // 有插座的教室：靠墙两侧 + 每隔一排，贴近真实布线
       const hasSocket: boolean = target.hasSocket && (nearWindow || row % 2 === 1);
-      if (!taken[i]) {
+      const seatId: string = `${target.id}-R${row}C${col}`;
+      const mine: boolean = ReservationStore.has(target.id, seatId);
+      if (!taken[i] && !mine) {
         free++;
       }
       seats.push({
-        id: `${target.id}-R${row}C${col}`,
+        id: seatId,
         row: row,
         col: col,
         hasSocket: hasSocket,
         nearWindow: nearWindow,
-        occupied: taken[i]
+        occupied: taken[i],
+        mine: mine
       });
     }
     return { roomId: target.id, rows: rows, cols: cols, seats: seats, freeCount: free };
   }
 
+  /** 给占座工具找第一个可坐的座位 */
+  firstFreeSeat(id: string): Seat | null {
+    const map: SeatMap | null = this.seatsOf(id);
+    if (map === null) {
+      return null;
+    }
+    for (let i = 0; i < map.seats.length; i++) {
+      const seat: Seat = map.seats[i];
+      if (!seat.occupied && !seat.mine) {
+        return seat;
+      }
+    }
+    return null;
+  }
+
   private static toRoom(seed: RoomSeed, hour: number): Room {
     const occupied: number = Math.round(seed.capacity * RoomRepository.occupancyRate(seed, hour));
+    const mine: number = ReservationStore.countFor(seed.id);
     return {
       id: seed.id,
       building: seed.building,
       roomNo: seed.roomNo,
       floor: seed.floor,
       capacity: seed.capacity,
-      freeSeats: Math.max(seed.capacity - occupied, 0),
+      freeSeats: Math.max(seed.capacity - occupied - mine, 0),
       hasSocket: seed.hasSocket,
       hasAC: seed.hasAC,
       quietLevel: seed.quietLevel,

@@ -20,11 +20,18 @@ export struct SeatGrid {
     return t;
   }
 
+  private keyOf(seat: Seat): string {
+    return `${seat.id}-${seat.mine ? 'm' : 'f'}-${seat.id === this.selectedId ? 's' : 'o'}`;
+  }
+
   private seatNo(seat: Seat): string {
     return `${seat.row}-${seat.col}`;
   }
 
   private fill(seat: Seat): string {
+    if (seat.mine) {
+      return '#0E7A5F';
+    }
     if (seat.occupied) {
       return '#E3E8EF';
     }
@@ -32,6 +39,9 @@ export struct SeatGrid {
   }
 
   private textColor(seat: Seat): string {
+    if (seat.mine) {
+      return '#FFFFFF';
+    }
     if (seat.occupied) {
       return '#B4BECD';
     }
@@ -49,7 +59,7 @@ export struct SeatGrid {
               .width('100%')
               .height('100%')
               .textAlign(TextAlign.Center)
-            if (seat.hasSocket && !seat.occupied) {
+            if (seat.hasSocket && !seat.occupied && !seat.mine) {
               Circle()
                 .width(5)
                 .height(5)
@@ -66,12 +76,12 @@ export struct SeatGrid {
             color: seat.occupied ? '#DCE3EC' : '#B9D2FA'
           })
           .onClick(() => {
-            if (!seat.occupied) {
+            if (!seat.occupied && !seat.mine) {
               this.onSelect(seat);
             }
           })
         }
-      }, (seat: Seat) => seat.id)
+      }, (seat: Seat) => this.keyOf(seat))
     }
     .columnsTemplate(this.template())
     .columnsGap(7)

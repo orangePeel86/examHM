@@ -1,8 +1,9 @@
-import { AgentPlan, IntentType, Room, RoomQueryParams } from '../model/Models';
+import { AgentPlan, IntentType, Room, RoomQueryParams, Seat } from '../model/Models';
 import { RoomRepository } from '../repository/RoomRepository';
 import { ResultComposer } from './ResultComposer';
 import { NotificationService } from '../service/NotificationService';
 import { ReminderStore } from '../service/ReminderStore';
+import { ReservationStore } from '../service/ReservationStore';
 import { Logger } from '../common/Logger';
 
 export interface ToolOutcome {
@@ -79,15 +80,35 @@ export class ToolRegistry {
     const endHour: number = startHour + Math.round(params.hours);
     const span: string = `${ToolRegistry.hh(startHour)}:00–${ToolRegistry.hh(endHour)}:00`;
     const label: string = `${target.building} ${target.roomNo}`;
-    ReminderStore.add(label, Math.round(params.hours * 60), `占座 ${span}（Mock 登记）`);
+    const seat: Seat | null = repository.firstFreeSeat(target.id);
+    let seatCode: string = '';
+    if (seat !== null) {
+      seatCode = ToolRegistry.seatCode(seat.row, seat.col);
+      ReservationStore.add(target.id, seat.id, `${label} ${seatCode}`);
+    }
+    const seatNote: string = seatCode.length > 0 ? `已占 ${seatCode} 号座` : `占座 ${span}（Mock 登记）`;
+    ReminderStore.add(label, Math.round(params.hours * 60), seatNote);
     AppStorage.setOrCreate<number>('reminderVersion', ReminderStore.count());
     Logger.info('ToolRegistry', `占座登记：${label} ${span}`);
+    const left: number = seatCode.length > 0 ? Math.max(target.freeSeats - 1, 0) : target.freeSeats;
+    const seatLine: string = seatCode.length > 0
+      ? `座位图上已经把你放到 ${seatCode} 号座（深绿色那格），点卡片进去能看见。`
+      : `这间教室现在没有空位了，只能先登记提醒。`;
     const answer: string = `已把「${label}」登记进你的占座台账：今天 ${span}，${params.hours} 小时，` +
-      `现在剩 ${target.freeSeats}/${target.capacity} 座，步行 ${target.distanceM} 米。\n` +
+      `现在剩 ${left}/${target.capacity} 座，步行 ${target.distanceM} 米。\n` +
+      `${seatLine}\n` +
       `说清楚边界：这是本地登记（Mock），没接教务选座接口，所以不算真锁座；` +
-      `到了教室按座位图挑一个空位坐即可，点下面的卡片进座位图。\n` +
-      `要取消就说"我的"页里那条取消，或者直接删掉。`;
-    return { rooms: [target], reminderSet: false, answer: answer };
+      `离座后记得在「我的」里取消。`;
+    const roomAfter: Room = {
+      id: target.id, building: target.building, roomNo: target.roomNo, floor: target.floor,
+      capacity: target.capacity, freeSeats: left, hasSocket: target.hasSocket,
+      hasAC: target.hasAC, quietLevel: target.quietLevel, distanceM: target.distanceM
+    };
+    return { rooms: [roomAfter], reminderSet: false, answer: answer };
+  }
+
+  private static seatCode(row: number, col: number): string {
+    return `${row}-${col}`;
   }
 
   private static hh(hour: number): string {
